@@ -6,6 +6,7 @@ import Breadcrumb from "@/components/Breadcrumb.astro";
 import Main from "@/components/Main.astro";
 import Footer from "@/components/Footer.astro";
 import config from "@/config";
+import { toTransitionName } from "@/utils/toTransitionName";
 import "katex/dist/katex.min.css";
 
 export async function getStaticPaths() {
@@ -29,7 +30,11 @@ const { Content } = await render(project);
 
   <Breadcrumb title={title} />
 
-  <Main pageTitle={title} pageDesc={category}>
+  <Main
+    pageTitle={title}
+    pageDesc={category}
+    titleTransition={toTransitionName(`project-${project.id}`)}
+  >
     <article class="app-prose max-w-app" data-pagefind-body>
       <Content />
     </article>

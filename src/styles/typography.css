@@ -28,7 +28,7 @@
     }
 
     a {
-      @apply text-foreground hover:text-accent wrap-break-word decoration-dashed underline-offset-4 focus-visible:no-underline;
+      @apply link-draw text-foreground hover:text-accent wrap-break-word focus-visible:no-underline;
     }
 
     ul {

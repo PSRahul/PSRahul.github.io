@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { getRelativeLocaleUrl } from "astro:i18n";
 import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+import { toTransitionName } from "@/utils/toTransitionName";
 
 type Props = {
   project: CollectionEntry<"projects">;
@@ -16,7 +17,7 @@ const href =
   getRelativeLocaleUrl(Astro.currentLocale ?? "en", `projects/${project.id}`);
 ---
 
-<li class="list-none">
+<li class="reveal list-none">
   <a
     href={href}
     {...repo && { target: "_blank", rel: "noopener" }}
@@ -26,7 +27,12 @@ const href =
     ]}
   >
     <span class="text-muted-foreground font-mono text-xs">{category}</span>
-    <h3 class="group-hover:text-accent mt-2 text-lg font-semibold">
+    <h3
+      class="group-hover:text-accent mt-2 w-fit text-lg font-semibold"
+      transition:name={repo
+        ? undefined
+        : toTransitionName(`project-${project.id}`)}
+    >
       {title}
       {
         repo && (
