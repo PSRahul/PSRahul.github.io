@@ -14,6 +14,7 @@ import rehypeCallouts from "rehype-callouts";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeLazyImages from "./src/utils/rehypeLazyImages";
+import rehypeTimeline from "./src/utils/rehypeTimeline";
 import {
   transformerNotationDiff,
   transformerNotationHighlight,
@@ -59,7 +60,12 @@ export default defineConfig({
         [remarkCollapse, { test: "Table of contents" }],
         remarkMath,
       ],
-      rehypePlugins: [rehypeCallouts, rehypeKatex, rehypeLazyImages],
+      rehypePlugins: [
+        rehypeCallouts,
+        rehypeKatex,
+        rehypeLazyImages,
+        rehypeTimeline,
+      ],
     }),
     shikiConfig: {
       themes: { light: "min-light", dark: "night-owl" },

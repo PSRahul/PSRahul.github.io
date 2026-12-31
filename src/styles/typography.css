@@ -57,6 +57,49 @@
       @apply ps-10.5 -indent-10.5;
     }
 
+    /* About page timeline, built by src/utils/rehypeTimeline.ts */
+    .timeline {
+      @apply relative my-8;
+    }
+    /* The line, and an accent fill that grows as you scroll (--progress) */
+    .timeline::before,
+    .timeline::after {
+      content: "";
+      @apply absolute start-4 top-4 w-px;
+    }
+    .timeline::before {
+      @apply bg-border bottom-4;
+    }
+    .timeline::after {
+      @apply bg-accent/60;
+      height: calc((100% - 2rem) * var(--progress, 0));
+    }
+    .timeline-item {
+      @apply relative ps-12;
+    }
+    .timeline-item + .timeline-item {
+      @apply mt-10;
+    }
+    .timeline-item > h3:first-child {
+      @apply mt-0 ps-0 indent-0;
+    }
+    .timeline-item > h3:first-child > img:first-child {
+      @apply absolute start-0 top-0 z-10 m-0;
+      box-shadow: 0 0 0 4px var(--background);
+    }
+    .timeline-item > :last-child {
+      @apply mb-0;
+    }
+    .timeline[data-reveal] .timeline-item {
+      transition:
+        opacity 500ms ease,
+        translate 500ms ease;
+    }
+    .timeline[data-reveal] .timeline-item:not(.is-visible) {
+      @apply opacity-0;
+      translate: 0 12px;
+    }
+
     img[role="button"] {
       @apply cursor-zoom-in;
 
