@@ -1,0 +1,62 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { getRelativeLocaleUrl } from "astro:i18n";
+import IconArrowRight from "@/assets/icons/IconArrowRight.svg";
+
+type Props = {
+  project: CollectionEntry<"projects">;
+};
+
+const { project } = Astro.props;
+const { title, description, category, repo } = project.data;
+
+// Projects with a `repo` have no writeup here and link straight to GitHub
+const href =
+  repo ??
+  getRelativeLocaleUrl(Astro.currentLocale ?? "en", `projects/${project.id}`);
+---
+
+<li class="list-none">
+  <a
+    href={href}
+    {...repo && { target: "_blank", rel: "noopener" }}
+    class:list={[
+      "project-tile group border-border bg-background flex h-full flex-col rounded-xl border p-5",
+      "hover:border-accent/60 focus-visible:border-accent",
+    ]}
+  >
+    <span class="text-muted-foreground font-mono text-xs">{category}</span>
+    <h3 class="group-hover:text-accent mt-2 text-lg font-semibold">
+      {title}
+      {
+        repo && (
+          <span class="text-muted-foreground text-sm font-normal"> ↗</span>
+        )
+      }
+    </h3>
+    <p class="text-muted-foreground mt-2 line-clamp-3 text-sm leading-relaxed">
+      {description}
+    </p>
+    <span
+      class="text-accent mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium"
+    >
+      {repo ? "View on GitHub" : "Read more"}
+      <IconArrowRight
+        class="size-4 transition-transform group-hover:translate-x-0.5 rtl:-rotate-180"
+      />
+    </span>
+  </a>
+</li>
+
+<style>
+  .project-tile {
+    transition:
+      transform 200ms ease,
+      border-color 200ms ease;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .project-tile:hover {
+      transform: translateY(-2px);
+    }
+  }
+</style>

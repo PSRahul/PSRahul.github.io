@@ -8,7 +8,7 @@ import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
 import Socials from "@/components/Socials.astro";
 import WritingCard from "@/components/WritingCard.astro";
-import ProjectCard from "@/components/ProjectCard.astro";
+import ProjectTile from "@/components/ProjectTile.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import SubscribeCta from "@/components/SubscribeCta.astro";
 import DotGlobe from "@/components/DotGlobe.astro";
@@ -102,46 +102,26 @@ const structuredData = {
         <DotGlobe />
       </div>
 
-      <p>
-        I'm a machine learning engineer at
+      <p class="text-muted-foreground mt-2 max-w-prose">
+        Machine learning engineer at
         <a class={inlineLink} href="https://www.acvauctions.com/"
           >ACV Auctions</a
-        >
-        in Chennai, India. I build production ML systems end to end: data pipelines,
-        training, evaluation and serving.
-      </p>
-      <p class="mt-2">
-        Before that I worked on ML inference for TI TDA4 edge chips at
-        MulticoreWare, and on computer vision at TÜV Rheinland, where I cut
-        model inference from 272&nbsp;ms to 41&nbsp;ms. My master thesis at TUM
-        and PreciTaste was
-        <a
-          class={inlineLink}
-          href={getRelativeLocaleUrl(locale, "projects/clipthecenter")}
-          >CLIPtheCenter</a
-        >, few-shot object detection with CLIP.
-      </p>
-      <p class="mt-2">
-        Co-author of
+        >. Before that, edge inference at MulticoreWare, computer vision at TÜV
+        Rheinland, and a master thesis on few-shot detection at TUM. Co-author
+        of
         <a
           class={inlineLink}
           href={`${getRelativeLocaleUrl(locale, "about")}#publications`}
           >PhoCaL (CVPR 2022)</a
-        >, a multi-modal dataset for category-level object pose estimation. Here
-        I write about what I learn and keep a record of
-        <a class={inlineLink} href={getRelativeLocaleUrl(locale, "projects")}
-          >projects</a
-        >. More <a
-          class={inlineLink}
-          href={getRelativeLocaleUrl(locale, "about")}>about me</a
+        >.
+        <a class={inlineLink} href={getRelativeLocaleUrl(locale, "about")}
+          >More about me</a
         >.
       </p>
       {
         socials.length > 0 && (
-          <div class="mt-4 flex max-sm:flex-col sm:items-center">
-            <div class="me-2 mb-1 whitespace-nowrap sm:mb-0">
-              {t.home.socialLinks}:
-            </div>
+          <div class="mt-4 flex items-center gap-3">
+            <span class="sr-only">{t.home.socialLinks}:</span>
             <Socials />
           </div>
         )
@@ -149,46 +129,75 @@ const structuredData = {
     </section>
 
     {
-      writing.length > 0 && (
-        <section id="recent-posts" class="border-border border-b pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.recentPosts}
-          </h2>
+      featuredProjects.length > 0 && (
+        <section id="projects" class="pt-14 pb-4">
+          <div class="flex items-baseline justify-between gap-4">
+            <h2 class="text-2xl font-semibold">{t.home.selectedProjects}</h2>
+            <a
+              class="text-muted-foreground hover:text-accent text-sm whitespace-nowrap"
+              href={getRelativeLocaleUrl(locale, "projects")}
+            >
+              {t.home.allProjects}
+              <IconArrowRight class="inline-block size-4 rtl:-rotate-180" />
+            </a>
+          </div>
+          <ul class="mt-6 grid gap-4 sm:grid-cols-2">
+            {featuredProjects.map(project => (
+              <ProjectTile project={project} />
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    <section id="recent-posts" class="pt-14 pb-6">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 class="text-2xl font-semibold">{t.home.recentPosts}</h2>
+        {
+          writing.length > 0 && (
+            <a
+              class="text-muted-foreground hover:text-accent text-sm whitespace-nowrap"
+              href={getRelativeLocaleUrl(locale, "writing")}
+            >
+              {t.home.allPosts}
+              <IconArrowRight class="inline-block size-4 rtl:-rotate-180" />
+            </a>
+          )
+        }
+      </div>
+      {
+        writing.length > 0 ? (
           <ul>
             {writing.map(item => (
               <WritingCard variant="h3" item={item} />
             ))}
           </ul>
-          <div class="my-4">
-            <LinkButton href={getRelativeLocaleUrl(locale, "writing")}>
-              {t.home.allPosts}
-              <IconArrowRight class="inline-block rtl:-rotate-180" />
-            </LinkButton>
+        ) : (
+          <div class="border-border text-muted-foreground mt-6 rounded-xl border border-dashed p-6">
+            <p class="text-foreground font-medium">
+              The first post is on its way.
+            </p>
+            <p class="mt-1">
+              Follow along with the{" "}
+              <a
+                class={inlineLink}
+                href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
+              >
+                RSS feed
+              </a>
+              or browse the{" "}
+              <a
+                class={inlineLink}
+                href={getRelativeLocaleUrl(locale, "papers")}
+              >
+                paper notes
+              </a>{" "}
+              in the meantime.
+            </p>
           </div>
-        </section>
-      )
-    }
-
-    {
-      featuredProjects.length > 0 && (
-        <section id="projects" class="pt-12 pb-6">
-          <h2 class="text-2xl font-semibold tracking-wide">
-            {t.home.selectedProjects}
-          </h2>
-          <ul>
-            {featuredProjects.map(project => (
-              <ProjectCard project={project} />
-            ))}
-          </ul>
-          <div class="my-4">
-            <LinkButton href={getRelativeLocaleUrl(locale, "projects")}>
-              {t.home.allProjects}
-              <IconArrowRight class="inline-block rtl:-rotate-180" />
-            </LinkButton>
-          </div>
-        </section>
-      )
-    }
+        )
+      }
+    </section>
 
     <SubscribeCta />
   </main>
