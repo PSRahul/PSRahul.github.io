@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rahul Parthasarathy Srikanth — Resume</title>
+<!--
+  Source of resume/PSRahul-resume.pdf. To rebuild the PDF:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+    --no-pdf-header-footer --print-to-pdf=resume/PSRahul-resume.pdf resume/resume.html
+-->
+<style>
+  @page { size: A4; margin: 11mm 13mm 10mm; }
+  :root { --ink: #1d1d1f; --muted: #5f6368; --accent: #006cac; --rule: #d9dde3; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0; color: var(--ink);
+    font: 8.9pt/1.33 -apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: inherit; text-decoration: none; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--accent); }
+  h1 { margin: 0; white-space: nowrap; font-size: 20pt; letter-spacing: -0.3px; line-height: 1.1; }
+  .role { margin-top: 3px; font-size: 10.5pt; color: var(--accent); font-weight: 600; }
+  .contact { text-align: right; font-size: 8.6pt; color: var(--muted); line-height: 1.5; }
+  .contact a { color: var(--ink); }
+  h2 { margin: 9px 0 4px; font-size: 9pt; letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--accent); border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+  p { margin: 0; }
+  .summary { margin-top: 9px; }
+  .item { margin-top: 5px; break-inside: avoid; }
+  .item:first-of-type { margin-top: 0; }
+  .row { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+  .title { font-weight: 600; }
+  .org { color: var(--ink); }
+  .when { color: var(--muted); font-size: 8.6pt; white-space: nowrap; }
+  ul { margin: 2px 0 0; padding-left: 14px; }
+  li { margin: 1px 0; }
+  li::marker { color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; }
+  .skills { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; row-gap: 1px; }
+  .skills dt { font-weight: 600; }
+  .skills dd { margin: 0; }
+  .muted { color: var(--muted); }
+  .proj { margin-top: 3px; }
+  .proj b { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Rahul Parthasarathy Srikanth</h1>
+    <div class="role">Machine Learning Engineer &amp; Scientist</div>
+  </div>
+  <div class="contact">
+    Chennai, India · <a href="mailto:psrahul.ml@gmail.com">psrahul.ml@gmail.com</a><br>
+    <a href="https://psrahul.github.io/">psrahul.github.io</a><br>
+    <a href="https://linkedin.com/in/psrahul-ml">linkedin.com/in/psrahul-ml</a> ·
+    <a href="https://github.com/PSRahul">github.com/PSRahul</a>
+  </div>
+</header>
+
+<p class="summary">
+  Machine learning engineer and scientist who builds ML systems end to end: data pipelines, model
+  selection and training, evaluation and efficient inference. Hands-on with LLMs (retrieval-augmented
+  generation, open-source models, LLMOps), generative models (Stable Diffusion, LoRA, ControlNet) and
+  multimodal models (CLIP). M.Sc. from the Technical University of Munich and co-author of a CVPR 2022 paper.
+</p>
+
+<h2>Experience</h2>
+
+<div class="item">
+  <div class="row"><span><span class="title">Machine Learning Engineer</span> — <span class="org">ACV Auctions</span></span><span class="when">Oct 2024 – present · Chennai</span></div>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Senior Software Engineer, ML Frameworks</span> — <span class="org">MulticoreWare</span></span><span class="when">May 2024 – Oct 2024</span></div>
+  <ul><li>Machine learning inference for Texas Instruments TDA4 edge chips.</li></ul>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Computer Vision and Machine Learning Developer</span> — <span class="org">TÜV Rheinland AG</span></span><span class="when">May 2023 – Apr 2024 · Bochum, Germany</span></div>
+  <ul>
+    <li>Deployed models as microservices with TorchServe REST APIs on Kubernetes, cutting inference time from 272&nbsp;ms to 41&nbsp;ms per sample.</li>
+    <li>Designed, trained and evaluated PyTorch models for vehicle damage detection; a new class-balancing algorithm raised precision from 40% to 70%.</li>
+    <li>Ran statistical analysis on 20k+ samples and built end-to-end data pipelines with MongoDB, FastAPI and Label Studio.</li>
+  </ul>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Machine Learning Researcher (Master Thesis)</span> — <span class="org">PreciTaste</span></span><span class="when">May 2022 – Dec 2022 · Munich</span></div>
+  <ul>
+    <li>Proposed CLIPtheCenter, a multimodal (vision–language) few-shot object detector combining OpenAI's CLIP with CenterNet; raised precision from 17% to 50% over the CenterNet baseline.</li>
+  </ul>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Machine Learning Engineer (Part Time)</span> — <span class="org">PreciTaste</span></span><span class="when">Oct 2021 – Apr 2022 · Munich</span></div>
+  <ul>
+    <li>Trained and deployed object detection models with up to 95% mean precision for production; replaced hand-written rules with data-driven PyTorch models for video segmentation.</li>
+  </ul>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Machine Learning Intern, Video Analytics</span> — <span class="org">Securiton Germany (IPS Video)</span></span><span class="when">Jul 2021 – Sep 2021 · Munich</span></div>
+  <ul>
+    <li>Pedestrian-detection proofs of concept with TensorFlow and OpenVINO; automated annotation of 5000+ images and SQL data pipelines.</li>
+  </ul>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Research Assistant &amp; Teaching Assistant</span> — <span class="org">Technical University of Munich</span></span><span class="when">Nov 2020 – Mar 2021 (TA)</span></div>
+  <ul>
+    <li>Dataset preparation for PhoCaL (CVPR 2022); office hours and programming exercises for Introduction to Deep Learning (I2DL).</li>
+  </ul>
+</div>
+
+<div class="item">
+  <div class="row"><span><span class="title">Graduate Engineering Trainee</span> — <span class="org">Ashok Leyland</span></span><span class="when">Jul 2017 – Aug 2018 · Chennai</span></div>
+  <ul>
+    <li>Predictive reliability analytics for automotive components from warranty and spare-parts data.</li>
+  </ul>
+</div>
+
+<h2>Selected projects</h2>
+<div class="grid">
+  <div>
+    <p class="proj"><b>LLM Explorer</b> <span class="muted">— RAG with LangChain and Hugging Face models; synthetic tabular data from TinyLlama (llamafile).</span></p>
+    <p class="proj"><b>Product Photography with Stable Diffusion &amp; LoRA</b> <span class="muted">— LoRA fine-tuning of SD 1.5; SAM + CLIP filtering; ControlNet inpainting.</span></p>
+  </div>
+  <div>
+    <p class="proj"><b>PriorDepth</b> <span class="muted">— joint monocular depth and camera-motion estimation from video (KeyPointNet + MonoDepth2).</span></p>
+    <p class="proj"><b>Object Pose Editor</b> <span class="muted">— text-prompted segmentation, diffusion inpainting and novel-view synthesis.</span></p>
+  </div>
+</div>
+
+<div class="grid">
+  <div>
+    <h2>Education</h2>
+    <div class="item">
+      <div class="row"><span class="title">M.Sc. Computational Science and Engineering</span><span class="when">2019 – 2022</span></div>
+      <div class="row"><span>Technical University of Munich</span><span class="when">GPA 1.9 (German scale)</span></div>
+    </div>
+    <div class="item">
+      <div class="row"><span class="title">M.Tech. Computational and Experimental Mechanics</span><span class="when">partly completed</span></div>
+      <div>Indian Institute of Technology Madras</div>
+    </div>
+    <div class="item">
+      <div class="row"><span class="title">B.Tech. Mechanical Engineering</span><span class="when">2013 – 2017</span></div>
+      <div class="row"><span>SASTRA University</span><span class="when">CGPA 9.2 / 10</span></div>
+      <div class="muted">Dean's Merit List (top 2%); university topper in Numerical Methods and C++.</div>
+    </div>
+
+    <h2>Publications</h2>
+    <p><b>PhoCaL: A Multi-Modal Dataset for Category-Level Object Pose Estimation with Photometrically Challenging Objects.</b> P. Wang, H. Jung, Y. Li, S. Shen, <b>R. P. Srikanth</b>, L. Garattoni, S. Meier, N. Navab, B. Busam. <i>CVPR 2022.</i></p>
+  </div>
+  <div>
+    <h2>Skills</h2>
+    <dl class="skills">
+      <dt>LLMs &amp; GenAI</dt><dd>OpenAI API, LangChain, Hugging Face, RAG, diffusion models, LoRA</dd>
+      <dt>ML</dt><dd>PyTorch, PyTorch Lightning, TensorFlow, scikit-learn, Optuna</dd>
+      <dt>MLOps</dt><dd>MLflow, Kubeflow, TorchServe, FastAPI, Label Studio</dd>
+      <dt>Infra</dt><dd>Kubernetes, Docker, Earthly, AWS</dd>
+      <dt>Languages</dt><dd>Python, C++; MongoDB, Redis, SQL</dd>
+      <dt>Numerical</dt><dd>NumPy, SciPy, Pandas, OpenCV, scikit-image</dd>
+    </dl>
+
+    <h2>Certifications</h2>
+    <p>AWS Certified Cloud Practitioner · Open Source LLMOps Solutions · Deep Learning Specialization · Build Basic and Better GANs (Coursera)</p>
+
+    <h2>Languages</h2>
+    <p>English (fluent) · Tamil (fluent) · German (intermediate, Goethe-Zertifikat B1)</p>
+  </div>
+</div>
+
+</body>
+</html>
