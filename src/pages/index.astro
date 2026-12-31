@@ -13,6 +13,7 @@ import WritingCard from "@/components/WritingCard.astro";
 import ProjectCard from "@/components/ProjectCard.astro";
 import LinkButton from "@/components/LinkButton.astro";
 import SubscribeCta from "@/components/SubscribeCta.astro";
+import EmbeddingHero from "@/components/EmbeddingHero.astro";
 import { getWritingItems } from "@/utils/getWritingItems";
 import { getPersonSchema } from "@/utils/personSchema";
 import { useTranslations } from "@/i18n";
@@ -61,35 +62,55 @@ const structuredData = {
     class="app-layout"
   >
     <section id="hero" class="border-border border-b pt-8 pb-6">
-      <div class="my-4 flex items-center gap-5 sm:my-8">
-        <Image
-          src={bioPhoto}
-          alt="Portrait of Rahul Parthasarathy Srikanth"
-          width={96}
-          height={96}
-          densities={[1, 2]}
-          loading="eager"
-          class="border-border size-20 shrink-0 rounded-full border object-cover sm:size-24"
-        />
+      <div
+        class="hero-intro my-4 grid items-center gap-8 sm:my-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]"
+      >
         <div>
-          <h1 class="inline-block text-4xl font-bold sm:text-5xl">
-            Hi, I'm Rahul
-          </h1>
-          <a
-            target="_blank"
-            href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
-            class="ms-2 inline-block"
-            aria-label="RSS Feed"
-            title="RSS Feed"
-          >
-            <IconRss
-              width={20}
-              height={20}
-              class="stroke-accent scale-125 stroke-3 rtl:-rotate-90"
+          <div class="flex items-center gap-4">
+            <Image
+              src={bioPhoto}
+              alt="Portrait of Rahul Parthasarathy Srikanth"
+              width={64}
+              height={64}
+              densities={[1, 2]}
+              loading="eager"
+              class="border-border size-14 shrink-0 rounded-full border object-cover sm:size-16"
             />
-            <span class="sr-only">RSS Feed</span>
-          </a>
+            <h1 class="text-3xl font-bold whitespace-nowrap sm:text-4xl">
+              Hi, I'm Rahul
+              <a
+                target="_blank"
+                href={`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}rss.xml`}
+                class="ms-1 inline-block align-middle"
+                aria-label="RSS Feed"
+                title="RSS Feed"
+              >
+                <IconRss
+                  width={18}
+                  height={18}
+                  class="stroke-accent stroke-3 rtl:-rotate-90"
+                />
+              </a>
+            </h1>
+          </div>
+          <p class="mt-5 text-xl leading-snug text-balance sm:text-2xl">
+            I teach machines to see, and write down what I learn.
+          </p>
+          <p class="text-muted-foreground mt-3">
+            Machine learning engineer in Chennai. Computer vision, generative
+            models and LLMs.
+          </p>
+          <p class="mt-4">
+            <LinkButton
+              class="text-accent font-medium underline decoration-dashed underline-offset-4"
+              href={getRelativeLocaleUrl(locale, "start-here")}
+            >
+              {t.home.startHere}
+              <IconArrowRight class="inline-block rtl:-rotate-180" />
+            </LinkButton>
+          </p>
         </div>
+        <EmbeddingHero />
       </div>
 
       <p>
@@ -125,15 +146,6 @@ const structuredData = {
           class={inlineLink}
           href={getRelativeLocaleUrl(locale, "about")}>about me</a
         >.
-      </p>
-      <p class="mt-4">
-        <LinkButton
-          class="text-accent font-medium underline decoration-dashed underline-offset-4"
-          href={getRelativeLocaleUrl(locale, "start-here")}
-        >
-          {t.home.startHere}
-          <IconArrowRight class="inline-block rtl:-rotate-180" />
-        </LinkButton>
       </p>
       {
         socials.length > 0 && (
@@ -204,3 +216,20 @@ const structuredData = {
     }
   });
 </script>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-intro > * {
+      animation: hero-rise 600ms ease-out both;
+    }
+    .hero-intro > :nth-child(2) {
+      animation-delay: 120ms;
+    }
+  }
+  @keyframes hero-rise {
+    from {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+</style>

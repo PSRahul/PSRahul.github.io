@@ -1,0 +1,384 @@
+---
+import {
+  CLUSTERS,
+  getEmbeddingPoints,
+  type PointKind,
+} from "@/utils/getEmbeddingPoints";
+
+const points = await getEmbeddingPoints(Astro.currentLocale);
+const used = new Set(points.map(p => p.cluster));
+const clusters = CLUSTERS.filter(c => used.has(c.id));
+
+const KIND_LABEL: Record<PointKind, string> = {
+  post: "Post",
+  note: "Note",
+  project: "Project",
+  paper: "Paper",
+};
+---
+
+{
+  points.length > 0 && (
+    <figure class="embedding-hero m-0" data-embedding>
+      <div class="relative">
+        <canvas
+          class="border-border bg-muted/25 block h-56 w-full touch-manipulation rounded-xl border sm:h-64"
+          aria-hidden="true"
+          data-points={JSON.stringify(points)}
+          data-colors={JSON.stringify(
+            Object.fromEntries(CLUSTERS.map(c => [c.id, c.color]))
+          )}
+          data-labels={JSON.stringify(
+            Object.fromEntries(CLUSTERS.map(c => [c.id, c.label]))
+          )}
+        />
+        <a
+          class="embedding-tip border-border bg-background text-foreground pointer-events-none absolute top-0 left-0 z-10 max-w-56 rounded-md border px-2 py-1 text-xs leading-snug opacity-0 shadow-sm"
+          tabindex="-1"
+          aria-hidden="true"
+          data-tip
+        >
+          <span class="text-muted-foreground block text-[11px]" data-tip-kind />
+          <span data-tip-title />
+        </a>
+      </div>
+      <figcaption class="text-muted-foreground mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {clusters.map(c => (
+          <span class="inline-flex items-center gap-1" data-legend={c.id}>
+            <span
+              class="inline-block size-2 rounded-full"
+              style={`background:${c.color}`}
+            />
+            {c.label}
+          </span>
+        ))}
+        <span class="ms-auto inline-flex items-center gap-1">
+          <span class="border-muted-foreground inline-block size-2 rounded-full border" />
+          paper
+        </span>
+      </figcaption>
+
+      <nav class="sr-only" aria-label="Map of my writing and projects">
+        <ul>
+          {points.map(p => (
+            <li>
+              <a href={p.url}>
+                {KIND_LABEL[p.kind]}: {p.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </figure>
+  )
+}
+
+<style>
+  .embedding-tip {
+    transition: opacity 150ms ease;
+  }
+  .embedding-tip[data-open] {
+    opacity: 1;
+  }
+  .embedding-tip[data-touch] {
+    pointer-events: auto;
+  }
+</style>
+
+<script>
+  import { navigate } from "astro:transitions/client";
+
+  interface Point {
+    title: string;
+    url: string;
+    kind: "post" | "note" | "project" | "paper";
+    cluster: string;
+    x: number;
+    y: number;
+    external: boolean;
+  }
+
+  const KIND_LABEL = {
+    post: "Post",
+    note: "Note",
+    project: "Project",
+    paper: "Paper",
+  } as const;
+
+  let cleanup: (() => void) | undefined;
+
+  function setup() {
+    cleanup?.();
+    const root = document.querySelector<HTMLElement>("[data-embedding]");
+    const canvas = root?.querySelector("canvas");
+    const tip = root?.querySelector<HTMLAnchorElement>("[data-tip]");
+    const ctx = canvas?.getContext("2d");
+    if (!root || !canvas || !tip || !ctx) return;
+
+    const points: Point[] = JSON.parse(canvas.dataset.points ?? "[]");
+    const colors: Record<string, string> = JSON.parse(
+      canvas.dataset.colors ?? "{}"
+    );
+    const labels: Record<string, string> = JSON.parse(
+      canvas.dataset.labels ?? "{}"
+    );
+    const font = `11px ${getComputedStyle(canvas).fontFamily}`;
+    const tipKind = tip.querySelector("[data-tip-kind]")!;
+    const tipTitle = tip.querySelector("[data-tip-title]")!;
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Per-dot phase so the drift is not in lockstep
+    const phase = points.map((_, i) => (i * 2.399) % (Math.PI * 2));
+    // Pairs in the same cluster that are close enough to draw a faint edge
+    const edges: [number, number][] = [];
+    points.forEach((a, i) =>
+      points.forEach((b, j) => {
+        if (j > i && a.cluster === b.cluster) {
+          if (Math.hypot(a.x - b.x, a.y - b.y) < 0.2) edges.push([i, j]);
+        }
+      })
+    );
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let time = 0;
+    let frame = 0;
+    let visible = true;
+    let pointer: { x: number; y: number } | null = null;
+    let hovered = -1;
+    let highlight: string | null = null;
+    const pos = points.map(() => ({ x: 0, y: 0 }));
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas!.clientWidth;
+      height = canvas!.clientHeight;
+      canvas!.width = width * dpr;
+      canvas!.height = height * dpr;
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function layout() {
+      points.forEach((p, i) => {
+        let x = (p.x + Math.sin(time + phase[i]) * 0.012) * width;
+        let y = (p.y + Math.cos(time * 0.8 + phase[i]) * 0.016) * height;
+        // Dots lean gently away from the cursor
+        if (pointer && !still) {
+          const dx = x - pointer.x;
+          const dy = y - pointer.y;
+          const d = Math.hypot(dx, dy);
+          if (d > 0 && d < 60) {
+            const push = (1 - d / 60) * 8;
+            x += (dx / d) * push;
+            y += (dy / d) * push;
+          }
+        }
+        pos[i].x = x;
+        pos[i].y = y;
+      });
+    }
+
+    function nearest(x: number, y: number, max: number) {
+      let best = -1;
+      let bestD = max;
+      pos.forEach((p, i) => {
+        const d = Math.hypot(p.x - x, p.y - y);
+        if (d < bestD) {
+          bestD = d;
+          best = i;
+        }
+      });
+      return best;
+    }
+
+    function alpha(i: number) {
+      if (hovered >= 0)
+        return points[i].cluster === points[hovered].cluster ? 1 : 0.35;
+      if (highlight) return points[i].cluster === highlight ? 1 : 0.25;
+      return 1;
+    }
+
+    function draw() {
+      layout();
+      ctx!.clearRect(0, 0, width, height);
+
+      ctx!.lineWidth = 1;
+      for (const [i, j] of edges) {
+        ctx!.globalAlpha = 0.22 * Math.min(alpha(i), alpha(j));
+        ctx!.strokeStyle = colors[points[i].cluster];
+        ctx!.beginPath();
+        ctx!.moveTo(pos[i].x, pos[i].y);
+        ctx!.lineTo(pos[j].x, pos[j].y);
+        ctx!.stroke();
+      }
+
+      points.forEach((p, i) => {
+        const r = i === hovered ? 7 : 4.5;
+        ctx!.globalAlpha = alpha(i);
+        ctx!.beginPath();
+        ctx!.arc(pos[i].x, pos[i].y, r, 0, Math.PI * 2);
+        if (p.kind === "paper") {
+          ctx!.lineWidth = 1.75;
+          ctx!.strokeStyle = colors[p.cluster];
+          ctx!.stroke();
+        } else {
+          ctx!.fillStyle = colors[p.cluster];
+          ctx!.fill();
+        }
+        if (i === hovered) {
+          ctx!.globalAlpha = 0.25;
+          ctx!.lineWidth = 1;
+          ctx!.strokeStyle = colors[p.cluster];
+          ctx!.beginPath();
+          ctx!.arc(pos[i].x, pos[i].y, 12, 0, Math.PI * 2);
+          ctx!.stroke();
+        }
+      });
+      // Faint cluster name above each group
+      ctx!.font = font;
+      ctx!.textAlign = "center";
+      for (const id of new Set(points.map(p => p.cluster))) {
+        const members = pos.filter((_, i) => points[i].cluster === id);
+        const x = members.reduce((a, p) => a + p.x, 0) / members.length;
+        const top = Math.min(...members.map(p => p.y));
+        ctx!.globalAlpha =
+          (highlight ?? (hovered >= 0 ? points[hovered].cluster : id)) === id
+            ? 0.75
+            : 0.3;
+        ctx!.fillStyle = colors[id];
+        ctx!.fillText(labels[id] ?? id, x, Math.max(top - 14, 12));
+      }
+      ctx!.globalAlpha = 1;
+
+      placeTip();
+    }
+
+    function placeTip() {
+      if (hovered < 0) {
+        delete tip!.dataset.open;
+        return;
+      }
+      const p = pos[hovered];
+      const box = tip!.getBoundingClientRect();
+      const left = Math.min(
+        Math.max(p.x - box.width / 2, 4),
+        width - box.width - 4
+      );
+      const top = p.y - box.height - 14 < 4 ? p.y + 14 : p.y - box.height - 14;
+      tip!.style.transform = `translate(${left}px, ${top}px)`;
+      tip!.dataset.open = "";
+    }
+
+    function setHovered(i: number) {
+      if (i === hovered) return;
+      hovered = i;
+      canvas!.style.cursor = i >= 0 ? "pointer" : "";
+      if (i >= 0) {
+        const p = points[i];
+        tipKind.textContent = KIND_LABEL[p.kind] + (p.external ? " ↗" : "");
+        tipTitle.textContent = p.title;
+        tip!.href = p.url;
+        tip!.target = p.external ? "_blank" : "";
+        tip!.rel = p.external ? "noopener" : "";
+      }
+      if (!frame) draw();
+    }
+
+    function open(p: Point) {
+      if (p.external) window.open(p.url, "_blank", "noopener");
+      else navigate(p.url);
+    }
+
+    function loop() {
+      time += 0.01;
+      draw();
+      frame = requestAnimationFrame(loop);
+    }
+    function start() {
+      if (!still && visible && !document.hidden && !frame) loop();
+    }
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+
+    const local = (e: PointerEvent) => {
+      const r = canvas!.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      pointer = local(e);
+      setHovered(nearest(pointer.x, pointer.y, 16));
+    };
+    const onLeave = () => {
+      pointer = null;
+      setHovered(-1);
+    };
+    // Mouse: click a dot to open it. Touch: first tap shows the label (a
+    // link), tapping elsewhere picks another dot or closes it.
+    const onUp = (e: PointerEvent) => {
+      const at = local(e);
+      const i = nearest(at.x, at.y, e.pointerType === "touch" ? 28 : 16);
+      if (e.pointerType === "touch") {
+        tip!.toggleAttribute("data-touch", i >= 0);
+        setHovered(i);
+      } else if (i >= 0) {
+        open(points[i]);
+      }
+    };
+
+    const legend = root.querySelectorAll<HTMLElement>("[data-legend]");
+    const legendHandlers = [...legend].map(el => {
+      const enter = () => {
+        highlight = el.dataset.legend ?? null;
+        if (!frame) draw();
+      };
+      const leave = () => {
+        highlight = null;
+        if (!frame) draw();
+      };
+      el.addEventListener("pointerenter", enter);
+      el.addEventListener("pointerleave", leave);
+      return () => {
+        el.removeEventListener("pointerenter", enter);
+        el.removeEventListener("pointerleave", leave);
+      };
+    });
+
+    const io = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+      else stop();
+    });
+    const ro = new ResizeObserver(resize);
+    const onVisibility = () => (document.hidden ? stop() : start());
+
+    canvas.addEventListener("pointermove", onMove);
+    canvas.addEventListener("pointerleave", onLeave);
+    canvas.addEventListener("pointerup", onUp);
+    document.addEventListener("visibilitychange", onVisibility);
+    io.observe(canvas);
+    ro.observe(canvas);
+    resize();
+    start();
+
+    cleanup = () => {
+      stop();
+      io.disconnect();
+      ro.disconnect();
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointerup", onUp);
+      document.removeEventListener("visibilitychange", onVisibility);
+      legendHandlers.forEach(off => off());
+      cleanup = undefined;
+    };
+  }
+
+  document.addEventListener("astro:page-load", setup);
+  document.addEventListener("astro:before-swap", () => cleanup?.());
+</script>
