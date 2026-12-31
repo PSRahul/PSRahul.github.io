@@ -5,7 +5,7 @@ description: "Rahul Parthasarathy Srikanth — machine learning engineer at ACV 
 
 Hi, I'm Rahul. I'm a machine learning engineer at [ACV Auctions](https://www.acvauctions.com/), based in Chennai, India. I build production ML systems end to end: data pipelines, model selection and training, evaluation metrics, and efficient inference. I studied Computational Science and Engineering at the Technical University of Munich, where my master thesis was on few-shot object detection with CLIP.
 
-I write here about machine learning, computer vision and LLMs. Posts are also published on Substack and Medium.
+I write here about LLMs, machine learning and getting models into production. Posts are also published on Substack and Medium.
 
 Reach me at psrahul.ml(at)gmail.com, or on [GitHub](https://github.com/PSRahul) and [LinkedIn](https://linkedin.com/in/psrahul-ml).
 

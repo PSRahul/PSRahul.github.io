@@ -3,7 +3,7 @@ title: "Product Photography with Stable Diffusion and LoRA"
 description: "Fine-tuning Stable Diffusion 1.5 with LoRA for product photos, filtering products with SAM and CLIP, and refining them with ControlNet inpainting."
 category: "Generative Models"
 featured: true
-order: 1
+order: 2
 ---
 
 **Code:** [github.com/PSRahul/product_photography_with_lora_sd](https://github.com/PSRahul/product_photography_with_lora_sd). The README has the generated images.

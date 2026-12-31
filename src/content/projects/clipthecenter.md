@@ -3,7 +3,7 @@ title: "CLIPtheCenter"
 description: "Master thesis: few-shot object detection by extending CenterNet with CLIP and DINO class codes."
 category: "Master Thesis"
 featured: true
-order: 1
+order: 3
 ---
 
 **Code:** [github.com/PSRahul/CLIPtheCenterv4](https://github.com/PSRahul/CLIPtheCenterv4) · [Thesis report](https://drive.google.com/file/d/1j4-uYm8dd5p1KbLtyhy-uRk4VocWOe3m/view?usp=share_link) · [Presentation](https://drive.google.com/file/d/1fEG_yb3i2UI4MiTTkp3W14b6IKn44U0g/view?usp=sharing)

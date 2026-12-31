@@ -3,7 +3,7 @@ title: "PriorDepth"
 description: "Joint monocular depth and camera-motion estimation from video, combining KeyPointNet and MonoDepth2."
 category: "Deep Learning for Computer Vision"
 featured: true
-order: 1
+order: 4
 ---
 
 **Code:** [github.com/PSRahul/PriorDepth](https://github.com/PSRahul/PriorDepth) · [Project presentation](https://github.com/PSRahul/PriorDepth/blob/main/PriorDepth_Project.pptx)

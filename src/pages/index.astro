@@ -27,8 +27,7 @@ const featuredProjects = (
   await getCollection("projects", ({ data }) => data.featured)
 ).sort((a, b) => a.data.order - b.data.order);
 const homePath = getRelativeLocaleUrl(locale, "");
-const inlineLink =
-  "hover:text-accent underline decoration-dashed underline-offset-4";
+const inlineLink = "link-draw hover:text-accent";
 
 const structuredData = {
   "@context": "https://schema.org",
@@ -83,11 +82,12 @@ const structuredData = {
             </h1>
           </div>
           <p class="mt-5 text-xl leading-snug text-balance sm:text-2xl">
-            I teach machines to see, and write down what I learn.
+            I build and study machine learning systems, and write down what I
+            learn.
           </p>
           <p class="text-muted-foreground mt-3">
-            Machine learning engineer in Chennai. Computer vision, generative
-            models and LLMs.
+            ML engineer and scientist in Chennai. LLMs, generative models and ML
+            in production.
           </p>
           <p class="mt-4">
             <LinkButton
@@ -106,9 +106,9 @@ const structuredData = {
         Machine learning engineer at
         <a class={inlineLink} href="https://www.acvauctions.com/"
           >ACV Auctions</a
-        >. Before that, edge inference at MulticoreWare, computer vision at TÜV
-        Rheinland, and a master thesis on few-shot detection at TUM. Co-author
-        of
+        >. Before that, edge inference at MulticoreWare, models in production at
+        TÜV Rheinland, and a master thesis on multimodal few-shot learning with
+        CLIP at TUM. Co-author of
         <a
           class={inlineLink}
           href={`${getRelativeLocaleUrl(locale, "about")}#publications`}
@@ -131,7 +131,7 @@ const structuredData = {
     {
       featuredProjects.length > 0 && (
         <section id="projects" class="pt-14 pb-4">
-          <div class="flex items-baseline justify-between gap-4">
+          <div class="reveal flex items-baseline justify-between gap-4">
             <h2 class="text-2xl font-semibold">{t.home.selectedProjects}</h2>
             <a
               class="text-muted-foreground hover:text-accent text-sm whitespace-nowrap"
@@ -151,7 +151,7 @@ const structuredData = {
     }
 
     <section id="recent-posts" class="pt-14 pb-6">
-      <div class="flex items-baseline justify-between gap-4">
+      <div class="reveal flex items-baseline justify-between gap-4">
         <h2 class="text-2xl font-semibold">{t.home.recentPosts}</h2>
         {
           writing.length > 0 && (
@@ -173,7 +173,7 @@ const structuredData = {
             ))}
           </ul>
         ) : (
-          <div class="border-border text-muted-foreground mt-6 rounded-xl border border-dashed p-6">
+          <div class="reveal border-border text-muted-foreground mt-6 rounded-xl border border-dashed p-6">
             <p class="text-foreground font-medium">
               The first post is on its way.
             </p>

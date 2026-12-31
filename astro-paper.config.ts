@@ -5,7 +5,7 @@ export default defineAstroPaperConfig({
     url: "https://psrahul.github.io/",
     title: "Rahul PS",
     description:
-      "Rahul Parthasarathy Srikanth — machine learning engineer in Chennai, writing about ML, computer vision and LLMs.",
+      "Rahul Parthasarathy Srikanth — machine learning engineer and scientist in Chennai, writing about LLMs, generative models and ML in production.",
     author: "Rahul Parthasarathy Srikanth",
     profile: "https://github.com/PSRahul",
     ogImage: "default-og.jpg",
