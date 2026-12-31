@@ -1,18 +1,19 @@
 <figure class="dot-globe m-0" data-dot-globe>
   <div class="relative">
     <canvas
-      class="block h-72 w-full touch-pan-y sm:h-80"
+      class="block h-80 w-full cursor-grab touch-pan-y active:cursor-grabbing sm:h-96"
       role="img"
-      aria-label="A globe of dots, with an arc from Munich to Chennai"></canvas>
+      aria-label="A globe of dots tracing a path from Thanjavur to Chennai, Munich, Bochum and back to Chennai"
+    ></canvas>
     <span
       class="text-muted-foreground pointer-events-none absolute top-2 left-2 font-mono text-xs tabular-nums"
       aria-hidden="true"
       data-step></span>
   </div>
   <figcaption
-    class="text-muted-foreground mt-1 flex items-center justify-center gap-2 text-xs"
+    class="text-muted-foreground mt-1 flex flex-wrap items-center justify-center gap-x-2 text-xs"
   >
-    <span>Munich → Chennai, sampled from noise. Move to turn it.</span>
+    <span>My path so far, sampled from noise. Drag to spin.</span>
     <button
       type="button"
       class="hover:text-accent underline decoration-dashed underline-offset-4"
@@ -26,21 +27,38 @@
 <script>
   import { LAND_H, LAND_MASK, LAND_W } from "@/scripts/landMask";
 
-  const CITIES = [
-    { name: "Munich", lat: 48.14, lon: 11.58 },
-    { name: "Chennai", lat: 13.08, lon: 80.27 },
+  /** Label position (left/right, up/down), so close pairs don't overlap */
+  const CITIES = {
+    thanjavur: { name: "Thanjavur", lat: 10.79, lon: 79.14, side: -1, rise: 1 },
+    chennai: { name: "Chennai", lat: 13.08, lon: 80.27, side: 1, rise: -1 },
+    munich: { name: "Munich", lat: 48.14, lon: 11.58, side: 1, rise: 1 },
+    bochum: { name: "Bochum", lat: 51.48, lon: 7.22, side: -1, rise: -1 },
+  } as const;
+  type CityId = keyof typeof CITIES;
+
+  // In order: studies, first job, Germany, back home
+  const PATH: CityId[] = [
+    "thanjavur",
+    "chennai",
+    "munich",
+    "bochum",
+    "chennai",
   ];
-  // Point the globe between the two cities
+
+  // Start pointed between India and Germany
   const VIEW_LON = 46;
   const VIEW_LAT = 24;
 
   const STEPS = 1000;
   const DENOISE_MS = 2600;
   const SEEN_KEY = "dot-globe-seen";
-  const DOTS = 11000;
-  const ARC_DOTS = 120;
+  const DOTS = 26000;
+  /** Auto-rotation, radians per second (negative: west to east, like Earth) */
+  const SPIN = -0.12;
+  /** Idle time after a drag before auto-rotation resumes, ms */
+  const RESUME_MS = 2500;
 
-  const Kind = { Ocean: 0, Land: 1, Arc: 2, City: 3 } as const;
+  const Kind = { Land: 0, Arc: 1, City: 2 } as const;
   type Kind = (typeof Kind)[keyof typeof Kind];
 
   interface Globe {
@@ -49,9 +67,9 @@
     y: Float32Array;
     z: Float32Array;
     kind: Uint8Array;
-    /** Index of each city's dot */
-    cities: number[];
-    arcStart: number;
+    /** Arc dots in travel order, for the moving pulse */
+    arc: number[];
+    labels: { index: number; name: string; side: number; rise: number }[];
   }
 
   const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -76,38 +94,53 @@
     };
 
     const pts: [number, number, number, Kind][] = [];
-    // Evenly spread dots over the sphere (Fibonacci lattice)
+    // Evenly spread dots over the sphere (Fibonacci lattice); land only
     const golden = Math.PI * (3 - Math.sqrt(5));
     for (let i = 0; i < DOTS; i++) {
       const y = 1 - (2 * (i + 0.5)) / DOTS;
       const r = Math.sqrt(1 - y * y);
       const x = Math.cos(golden * i) * r;
       const z = Math.sin(golden * i) * r;
-      const land = isLand(Math.asin(y), Math.atan2(x, z));
-      if (land) pts.push([x, y, z, Kind.Land]);
-      else if (i % 5 === 0) pts.push([x, y, z, Kind.Ocean]);
+      if (isLand(Math.asin(y), Math.atan2(x, z)))
+        pts.push([x, y, z, Kind.Land]);
     }
 
-    // Great-circle arc between the cities, lifted off the surface
-    const a = toVec(rad(CITIES[0].lat), rad(CITIES[0].lon));
-    const b = toVec(rad(CITIES[1].lat), rad(CITIES[1].lon));
-    const omega = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
-    const arcStart = pts.length;
-    for (let k = 0; k <= ARC_DOTS; k++) {
-      const t = k / ARC_DOTS;
-      const wa = Math.sin((1 - t) * omega) / Math.sin(omega);
-      const wb = Math.sin(t * omega) / Math.sin(omega);
-      const lift = 1 + Math.sin(Math.PI * t) * 0.14;
-      pts.push([
-        (wa * a[0] + wb * b[0]) * lift,
-        (wa * a[1] + wb * b[1]) * lift,
-        (wa * a[2] + wb * b[2]) * lift,
-        Kind.Arc,
-      ]);
+    // Great-circle arcs along the path, lifted more the longer they are
+    const arc: number[] = [];
+    for (let s = 0; s < PATH.length - 1; s++) {
+      const from = CITIES[PATH[s]];
+      const to = CITIES[PATH[s + 1]];
+      const a = toVec(rad(from.lat), rad(from.lon));
+      const b = toVec(rad(to.lat), rad(to.lon));
+      const omega = Math.acos(
+        Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])
+      );
+      const count = Math.max(8, Math.round(omega * 110));
+      const height = Math.min(0.16, omega * 0.14);
+      for (let k = 0; k <= count; k++) {
+        const t = k / count;
+        const wa = Math.sin((1 - t) * omega) / Math.sin(omega);
+        const wb = Math.sin(t * omega) / Math.sin(omega);
+        const lift = 1 + Math.sin(Math.PI * t) * height;
+        arc.push(pts.length);
+        pts.push([
+          (wa * a[0] + wb * b[0]) * lift,
+          (wa * a[1] + wb * b[1]) * lift,
+          (wa * a[2] + wb * b[2]) * lift,
+          Kind.Arc,
+        ]);
+      }
     }
-    const cities = CITIES.map(c => {
+
+    const labels = (Object.keys(CITIES) as CityId[]).map(id => {
+      const c = CITIES[id];
       pts.push([...toVec(rad(c.lat), rad(c.lon)), Kind.City]);
-      return pts.length - 1;
+      return {
+        index: pts.length - 1,
+        name: c.name,
+        side: c.side,
+        rise: c.rise,
+      };
     });
 
     const n = pts.length;
@@ -117,8 +150,8 @@
       y: new Float32Array(n),
       z: new Float32Array(n),
       kind: new Uint8Array(n),
-      cities,
-      arcStart,
+      arc,
+      labels,
     };
     pts.forEach(([x, y, z, k], i) => {
       out.x[i] = x;
@@ -165,7 +198,7 @@
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let colors = { fg: [0, 0, 0], muted: [0, 0, 0], accent: [0, 0, 0] };
-    let font = "11px sans-serif";
+    let fontFamily = "sans-serif";
     function readColors() {
       const css = getComputedStyle(document.documentElement);
       colors = {
@@ -173,7 +206,7 @@
         muted: hexToRgb(css.getPropertyValue("--muted-foreground")),
         accent: hexToRgb(css.getPropertyValue("--accent")),
       };
-      font = `11px ${getComputedStyle(canvas!).fontFamily}`;
+      fontFamily = getComputedStyle(canvas!).fontFamily;
     }
     readColors();
 
@@ -187,9 +220,14 @@
     let denoiseStart = -1;
     let time = 0;
     let last = 0;
-    const target = { yaw: 0, pitch: 0 };
-    const view = { yaw: 0, pitch: 0 };
-    let pointerActive = false;
+
+    // Rotation state: yaw spins freely, pitch is clamped
+    let yaw = 0;
+    let pitch = 0;
+    let velYaw = still ? 0 : SPIN;
+    let velPitch = 0;
+    let drag: { x: number; y: number; t: number } | null = null;
+    let lastInteraction = -Infinity;
 
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -208,6 +246,8 @@
       denoiseStart = now;
     }
 
+    // Writes a square of pixels; a brighter pixel already there wins, so
+    // draw order doesn't matter and glows never cover their cores
     function plot(
       buf: Uint8ClampedArray,
       sx: number,
@@ -223,7 +263,7 @@
       for (let dy = 0; dy < size; dy++) {
         let o = ((y0 + dy) * width + x0) * 4;
         for (let dx = 0; dx < size; dx++, o += 4) {
-          if (buf[o + 3] > a) continue;
+          if (buf[o + 3] >= a) continue;
           buf[o] = rgb[0];
           buf[o + 1] = rgb[1];
           buf[o + 2] = rgb[2];
@@ -234,9 +274,9 @@
 
     function draw(now: number) {
       if (!image) return;
-      const dt = last ? Math.min(now - last, 50) : 16;
+      const dt = last ? Math.min(now - last, 50) / 1000 : 1 / 60;
       last = now;
-      if (!still) time += dt / 1000;
+      if (!still) time += dt;
 
       let a = 1;
       if (denoiseStart >= 0 && noise) {
@@ -256,32 +296,39 @@
         }
       }
 
-      if (!pointerActive) {
-        target.yaw = still ? 0 : Math.sin(time * 0.18) * 0.9;
-        target.pitch = 0;
+      if (!drag && !still) {
+        // Momentum decays; after a pause, ease back to the slow spin
+        const resume = now - lastInteraction > RESUME_MS;
+        const settle = 1 - Math.pow(resume ? 0.4 : 0.05, dt);
+        velYaw += ((resume ? SPIN : 0) - velYaw) * settle;
+        velPitch += (0 - velPitch) * (1 - Math.pow(0.05, dt));
+        yaw += velYaw * dt;
+        pitch += velPitch * dt;
+        if (resume) pitch += (0 - pitch) * (1 - Math.pow(0.3, dt));
       }
-      const ease = still ? 1 : 1 - Math.pow(0.002, dt / 1000);
-      view.yaw += (target.yaw - view.yaw) * ease;
-      view.pitch += (target.pitch - view.pitch) * ease;
+      pitch = Math.max(-0.9, Math.min(0.9, pitch));
 
-      const yaw = rad(VIEW_LON) + view.yaw;
-      const pitch = rad(VIEW_LAT) + view.pitch;
-      const cy = Math.cos(yaw);
-      const sy = Math.sin(yaw);
-      const cp = Math.cos(pitch);
-      const sp = Math.sin(pitch);
-      const radius = Math.min(width, height) * 0.4;
+      const ry = rad(VIEW_LON) + yaw;
+      const rp = rad(VIEW_LAT) + pitch;
+      const cy = Math.cos(ry);
+      const sy = Math.sin(ry);
+      const cp = Math.cos(rp);
+      const sp = Math.sin(rp);
+      const radius = Math.min(width, height) * 0.46;
       const cx0 = width / 2;
       const cy0 = height / 2;
       const sa = Math.sqrt(a);
       const sn = Math.sqrt(1 - a);
-      const dot = Math.max(1, Math.round(1.5 * dpr));
-      // Travelling pulse along the arc
-      const pulse = g.arcStart + Math.round(((time * 0.3) % 1) * ARC_DOTS);
+      const dot = Math.max(1, Math.round(1.25 * dpr));
+      const formed = !noise;
+      // A pulse travels the whole path, start to end
+      const pulse = formed
+        ? g.arc[Math.floor(((time * 0.12) % 1) * g.arc.length)]
+        : -1;
 
       const buf = image.data;
       buf.fill(0);
-      const labels: [string, number, number][] = [];
+      const labels: [string, number, number, number, number][] = [];
 
       for (let i = 0; i < g.n; i++) {
         let x = g.x[i];
@@ -292,7 +339,6 @@
           y = sa * y + sn * noise[i * 3 + 1];
           z = sa * z + sn * noise[i * 3 + 2];
         }
-        // Yaw about the vertical axis, then tilt toward the viewer
         const x1 = x * cy - z * sy;
         const z1 = x * sy + z * cy;
         const y2 = y * cp - z1 * sp;
@@ -300,42 +346,61 @@
         const sx = cx0 + x1 * radius;
         const syy = cy0 - y2 * radius;
         const front = z2 > 0;
-        const depth = 0.55 + 0.45 * Math.max(0, z2);
         const kind = g.kind[i];
 
         if (kind === Kind.Land) {
-          plot(buf, sx, syy, dot, colors.fg, front ? 0.9 * depth : 0.06);
-        } else if (kind === Kind.Ocean) {
-          plot(buf, sx, syy, dot, colors.muted, front ? 0.16 : 0.03);
+          const depth = 0.45 + 0.55 * Math.max(0, z2);
+          plot(buf, sx, syy, dot, colors.fg, front ? 0.85 * depth : 0.05);
         } else if (kind === Kind.Arc) {
-          const size = i === pulse && !noise ? dot * 3 : dot + 1;
-          plot(buf, sx, syy, size, colors.accent, front ? 1 : 0.35);
+          if (front && formed) {
+            plot(buf, sx, syy, dot * 5, colors.accent, 0.12);
+            plot(buf, sx, syy, dot * 3, colors.accent, 0.3);
+          }
+          plot(buf, sx, syy, dot + 1, colors.accent, front ? 1 : 0.18);
+          if (i === pulse && front) {
+            plot(buf, sx, syy, dot * 8, colors.accent, 0.15);
+            plot(buf, sx, syy, dot * 4, colors.accent, 1);
+          }
         } else {
-          plot(buf, sx, syy, dot * 4, colors.accent, front ? 1 : 0.3);
+          plot(buf, sx, syy, dot * 7, colors.accent, front ? 0.2 : 0);
+          plot(buf, sx, syy, dot * 4, colors.accent, front ? 1 : 0.25);
           if (front && a > 0.9) {
-            labels.push([CITIES[g.cities.indexOf(i)].name, sx, syy]);
+            const l = g.labels.find(label => label.index === i)!;
+            labels.push([l.name, sx, syy, l.side, l.rise]);
           }
         }
       }
       ctx!.putImageData(image, 0, 0);
 
-      ctx!.font = font.replace("11px", `${11 * dpr}px`);
+      // Thin outline of the sphere
+      ctx!.strokeStyle = `rgba(${colors.muted.join(",")}, ${0.35 * a})`;
+      ctx!.lineWidth = dpr;
+      ctx!.beginPath();
+      ctx!.arc(cx0, cy0, radius, 0, Math.PI * 2);
+      ctx!.stroke();
+
+      ctx!.font = `${11 * dpr}px ${fontFamily}`;
       ctx!.fillStyle = `rgb(${colors.accent.join(",")})`;
       ctx!.textBaseline = "middle";
-      for (const [name, x, y] of labels) {
-        ctx!.fillText(name, x + 10 * dpr, y - 2 * dpr);
+      for (const [name, x, y, side, rise] of labels) {
+        // Flip to the other side rather than run off the canvas
+        const w = ctx!.measureText(name).width + 8 * dpr;
+        const flip = side < 0 ? x - w < 0 : x + w > width;
+        const s = flip ? -side : side;
+        ctx!.textAlign = s > 0 ? "left" : "right";
+        ctx!.fillText(name, x + s * 8 * dpr, y + rise * 8 * dpr);
       }
     }
 
     function loop(now: number) {
       draw(now);
-      // Reduced motion: stop once a replay has finished
-      if (still && denoiseStart < 0) return stop();
+      // Reduced motion: stop once a replay or drag has settled
+      if (still && denoiseStart < 0 && !drag) return stop();
       frame = requestAnimationFrame(loop);
     }
     function start() {
       if (frame || !visible || document.hidden) return;
-      if (still && denoiseStart < 0) return draw(performance.now());
+      if (still && denoiseStart < 0 && !drag) return draw(performance.now());
       last = 0;
       frame = requestAnimationFrame(loop);
     }
@@ -344,15 +409,46 @@
       frame = 0;
     }
 
-    const onMove = (e: PointerEvent) => {
-      const r = canvas!.getBoundingClientRect();
-      pointerActive = true;
-      target.yaw = ((e.clientX - r.left) / r.width - 0.5) * 1.6;
-      target.pitch = ((e.clientY - r.top) / r.height - 0.5) * 0.6;
-      if (!frame) draw(performance.now());
+    // Drag (mouse) or horizontal swipe (touch) spins the globe
+    const SENSITIVITY = 0.006;
+    const onDown = (e: PointerEvent) => {
+      drag = { x: e.clientX, y: e.clientY, t: performance.now() };
+      velYaw = 0;
+      velPitch = 0;
+      try {
+        canvas!.setPointerCapture(e.pointerId);
+      } catch {
+        // Not an active pointer (e.g. synthetic event); dragging still works
+      }
+      start();
     };
-    const onLeave = () => {
-      pointerActive = false;
+    const onMove = (e: PointerEvent) => {
+      if (!drag) return;
+      const now = performance.now();
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      const dt = Math.max(now - drag.t, 1) / 1000;
+      // Surface follows the pointer
+      yaw -= dx * SENSITIVITY;
+      pitch += dy * SENSITIVITY;
+      velYaw = (-dx * SENSITIVITY) / dt;
+      velPitch = (dy * SENSITIVITY) / dt;
+      drag = { x: e.clientX, y: e.clientY, t: now };
+      lastInteraction = now;
+      if (still) draw(now);
+    };
+    const onUp = (e: PointerEvent) => {
+      if (!drag) return;
+      // No fling if the pointer paused before letting go
+      if (performance.now() - drag.t > 80) {
+        velYaw = 0;
+        velPitch = 0;
+      }
+      drag = null;
+      lastInteraction = performance.now();
+      if (canvas!.hasPointerCapture(e.pointerId)) {
+        canvas!.releasePointerCapture(e.pointerId);
+      }
     };
     const onReplay = () => {
       startDenoise(performance.now());
@@ -383,8 +479,10 @@
       startDenoise(performance.now());
     }
 
+    canvas.addEventListener("pointerdown", onDown);
     canvas.addEventListener("pointermove", onMove);
-    canvas.addEventListener("pointerleave", onLeave);
+    canvas.addEventListener("pointerup", onUp);
+    canvas.addEventListener("pointercancel", onUp);
     replay.addEventListener("click", onReplay);
     document.addEventListener("visibilitychange", onVisibility);
     io.observe(canvas);
@@ -395,8 +493,10 @@
       io.disconnect();
       ro.disconnect();
       themeObserver.disconnect();
+      canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
-      canvas.removeEventListener("pointerleave", onLeave);
+      canvas.removeEventListener("pointerup", onUp);
+      canvas.removeEventListener("pointercancel", onUp);
       replay.removeEventListener("click", onReplay);
       document.removeEventListener("visibilitychange", onVisibility);
       cleanup = undefined;
